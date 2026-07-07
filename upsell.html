@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Shopify Custom Cart Upsell Extension</title>
+    <style>
+        :root { --accent-color: #2563eb; --border-color: #e2e8f0; --text-dark: #1e293b; }
+        body { font-family: -apple-system, sans-serif; background: #f8fafc; padding: 20px; }
+        .cart-upsell-wrapper { max-width: 450px; background: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+        .upsell-header { font-size: 16px; font-weight: 700; color: var(--text-dark); margin-bottom: 12px; }
+        
+        /* Karusel Dizaynı */
+        .carousel-container { overflow: hidden; position: relative; width: 100%; border-radius: 8px; background: #fafafa; border: 1px solid #f1f5f9; }
+        .carousel-track { display: flex; transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); width: 100%; }
+        .carousel-item { min-width: 100%; box-sizing: border-box; padding: 16px; display: flex; align-items: center; justify-content: space-between; }
+        
+        .item-details { display: flex; flex-direction: column; gap: 4px; }
+        .item-title { font-size: 14px; font-weight: 600; color: var(--text-dark); }
+        .item-price { font-size: 13px; color: var(--accent-color); font-weight: 700; }
+        
+        .add-to-cart-btn { background: var(--accent-color); color: #ffffff; border: none; padding: 8px 14px; font-size: 12px; font-weight: 600; border-radius: 6px; cursor: pointer; transition: background 0.2s; }
+        .add-to-cart-btn:hover { background: #1d4ed8; }
+        .add-to-cart-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div class="cart-upsell-wrapper">
+    <div class="upsell-header">Siparişinize Özel Fırsatlar</div>
+    <div class="carousel-container" id="upsellCarousel">
+        <div class="carousel-track" id="carouselTrack">
+            <div class="carousel-item" data-variant-id="4412345678901">
+                <div class="item-details">
+                    <span class="item-title">Premium Koruyucu Kılıf</span>
+                    <span class="item-price">149.00 TL</span>
+                </div>
+                <button class="add-to-cart-btn" onclick="addUpsellItem(this)">Hızlı Ekle</button>
+            </div>
+            <div class="carousel-item" data-variant-id="4412345678902">
+                <div class="item-details">
+                    <span class="item-title">9H Temperli Kırılmaz Cam</span>
+                    <span class="item-price">89.00 TL</span>
+                </div>
+                <button class="add-to-cart-btn" onclick="addUpsellItem(this)">Hızlı Ekle</button>
+            </div>
+            <div class="carousel-item" data-variant-id="4412345678903">
+                <div class="item-details">
+                    <span class="item-title">65W Hızlı Şarj Kablosu</span>
+                    <span class="item-price">199.00 TL</span>
+                </div>
+                <button class="add-to-cart-btn" onclick="addUpsellItem(this)">Hızlı Ekle</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const track = document.getElementById('carouselTrack');
+    const container = document.getElementById('upsellCarousel');
+    let currentIndex = 0;
+    const items = document.querySelectorAll('.carousel-item');
+    const totalItems = items.length;
+
+    function rotateSlide() {
+        currentIndex = (currentIndex + 1) % totalItems;
+        const width = container.clientWidth;
+        track.style.transform = `translateX(-${currentIndex * width}px)`;
+    }
+
+    // Otomatik kaydırma (auto-slide) fonksiyonu (3.5 saniye)
+    let slideInterval = setInterval(rotateSlide, 3500);
+
+    // Kullanıcı üzerine gelince durdur, çekilince devam et
+    container.addEventListener('mouseenter', () => clearInterval(slideInterval));
+    container.addEventListener('mouseleave', () => slideInterval = setInterval(rotateSlide, 3500));
+
+    // Shopify AJAX Cart API Entegrasyonu
+    function addUpsellItem(button) {
+        const itemElement = button.closest('.carousel-item');
+        const variantId = itemElement.getAttribute('data-variant-id');
+        
+        button.disabled = true;
+        button.innerText = "Ekleniyor...";
+
+        const formData = {
+            'items': [{'id': variantId, 'quantity': 1}]
+        };
+
+        fetch('/cart/add.js', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        })
+        .then(response => {
+            if (!response.ok) throw new Error('Ağ hatası');
+            return response.json();
+        })
+        .then(data => {
+            button.innerText = "Eklendi! ✓";
+            button.style.backgroundColor = "#10b981";
+            document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true }));
+        })
+        .catch(error => {
+            console.error('Hata:', error);
+            alert(`Demo Modu: Varyant ${variantId} sepete eklendi.`);
+            button.innerText = "Hızlı Ekle";
+            button.disabled = false;
+        });
+    }
+</script>
+</body>
+</html>
